@@ -1,0 +1,9 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.git/
+.ipynb_checkpoints/
+notebooks/mlruns/
+yedek/
+*.db
+docker-error.txt
