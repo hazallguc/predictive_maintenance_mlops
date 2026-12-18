@@ -1,23 +1,31 @@
 
+import os
+import math
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import mlflow
 import mlflow.sklearn
 import pandas as pd
-import math
+
 
 app = FastAPI(
     title="Makine Arızası Tahmin API",
-    description="MLflow üzerinden kayıtlı modelle makine arızası tahmini",
-    version="3.0"
+    description="MLflow Registry üzerinden champion model ile tahmin",
+    version="3.2"
 )
+
 
 # MLflow bağlantısı
 mlflow.set_tracking_uri(
-    "sqlite:///C:/Projects/predictive-maintenance-mlops/notebooks/mlflow.db"
+    os.getenv(
+        "MLFLOW_TRACKING_URI",
+        "sqlite:///C:/Projects/predictive-maintenance-mlops/notebooks/mlflow.db"
+    )
 )
 
-# Registry'deki champion modelini yükle
+
+# Champion model
 MODEL_URI = "models:/PredictiveMaintenance_RandomForest@champion"
 model = mlflow.sklearn.load_model(MODEL_URI)
 
@@ -41,10 +49,17 @@ def ana_sayfa():
     }
 
 
-@app.post("/tahmin")
-def tahmin(veri: MakineVerisi):
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "model": MODEL_URI,
+        "model_loaded": model is not None
+    }
 
-    # Feature Engineering
+
+def tahmin_olustur(veri: MakineVerisi):
+
     temperature_difference = (
         veri.process_temperature - veri.air_temperature
     )
@@ -55,7 +70,6 @@ def tahmin(veri: MakineVerisi):
         veri.torque * 2 * math.pi * veri.rotational_speed / 60
     )
 
-    # Eğitimde kullanılan 10 özellik ve aynı sıralama
     giris = pd.DataFrame([{
         "Air temperature [K]": veri.air_temperature,
         "Process temperature [K]": veri.process_temperature,
@@ -71,7 +85,31 @@ def tahmin(veri: MakineVerisi):
 
     sonuc = int(model.predict(giris)[0])
 
+    olasiliklar = model.predict_proba(giris)[0]
+    siniflar = list(model.classes_)
+
+    ariza_olasiligi = float(
+        olasiliklar[siniflar.index(1)]
+    ) * 100
+
+    normal_olasiligi = float(
+        olasiliklar[siniflar.index(0)]
+    ) * 100
+
     return {
         "tahmin": sonuc,
-        "durum": "Arıza riski var" if sonuc == 1 else "Normal"
+        "durum": "Arıza riski var" if sonuc == 1 else "Normal",
+        "ariza_olasiligi": round(ariza_olasiligi, 2),
+        "normal_olasiligi": round(normal_olasiligi, 2)
     }
+
+
+@app.post("/predict")
+def predict(veri: MakineVerisi):
+    return tahmin_olustur(veri)
+
+
+# Eski endpoint korunuyor
+@app.post("/tahmin")
+def tahmin(veri: MakineVerisi):
+    return tahmin_olustur(veri)
