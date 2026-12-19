@@ -1,4 +1,4 @@
-
+﻿
 import os
 import math
 
@@ -20,7 +20,7 @@ app = FastAPI(
 mlflow.set_tracking_uri(
     os.getenv(
         "MLFLOW_TRACKING_URI",
-        "sqlite:///C:/Projects/predictive-maintenance-mlops/notebooks/mlflow.db"
+        "sqlite:///C:/Projects/predictive_maintenance_mlops/notebooks/mlflow.db"
     )
 )
 
@@ -113,3 +113,4 @@ def predict(veri: MakineVerisi):
 @app.post("/tahmin")
 def tahmin(veri: MakineVerisi):
     return tahmin_olustur(veri)
+

@@ -1,4 +1,4 @@
-services:
+﻿services:
   mlflow:
     build:
       context: .
@@ -7,9 +7,9 @@ services:
       - mlflow
       - server
       - --backend-store-uri
-      - sqlite:////C:/Projects/predictive-maintenance-mlops/notebooks/mlflow.db
+      - sqlite:////C:/Projects/predictive_maintenance_mlops/notebooks/mlflow.db
       - --default-artifact-root
-      - file:///C:/Projects/predictive-maintenance-mlops/notebooks/mlruns
+      - file:///C:/Projects/predictive_maintenance_mlops/notebooks/mlruns
       - --no-serve-artifacts
       - --host
       - 0.0.0.0
@@ -22,7 +22,7 @@ services:
     volumes:
       - type: bind
         source: ./notebooks
-        target: /C/Projects/predictive-maintenance-mlops/notebooks
+        target: /C/Projects/predictive_maintenance_mlops/notebooks
     healthcheck:
       test:
         - CMD
@@ -45,7 +45,7 @@ services:
     volumes:
       - type: bind
         source: ./notebooks
-        target: /C/Projects/predictive-maintenance-mlops/notebooks
+        target: /C/Projects/predictive_maintenance_mlops/notebooks
     depends_on:
       mlflow:
         condition: service_healthy
@@ -70,5 +70,6 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+
 
 
